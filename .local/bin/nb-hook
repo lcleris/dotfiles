@@ -1,0 +1,5 @@
+#!/bin/sh
+# Hook Claude Code de NotchBuddy (app macOS). Ailleurs, ou sans l'app : ne fait rien.
+app="$HOME/Library/Application Support/NotchBuddy/nb-hook"
+[ -x "$app" ] && exec "$app" "$@"
+cat >/dev/null

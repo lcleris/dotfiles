@@ -2,10 +2,11 @@
 # =============================================================================
 # bootstrap.sh — Loan CLERIS | Dotfiles Setup
 # Usage: curl -fsSL https://raw.githubusercontent.com/lcleris/dotfiles/main/scripts/bootstrap.sh | bash
+# macOS and Linux (WSL included). Windows: scripts/bootstrap.ps1.
 # Run only some steps:
 #   bash scripts/bootstrap.sh link cliproxyapi
 #   curl -fsSL …/bootstrap.sh | bash -s -- packages
-# Steps, in order: preflight secrets homebrew clone packages shells link cliproxyapi tools
+# Steps, in order: preflight homebrew clone secrets packages shells link cliproxyapi tools
 # =============================================================================
 
 set -euo pipefail
@@ -23,7 +24,8 @@ CYAN="\033[0;36m"
 DOTFILES_REPO="git@github.com:lcleris/dotfiles.git"
 DOTFILES_DIR="${DOTFILES_DIR:-${HOME}/dotfiles}"
 LOG_FILE="${HOME}/.dotfiles_bootstrap.log"
-ALL_STEPS=(preflight secrets homebrew clone packages shells link cliproxyapi tools)
+# secrets runs after clone: it goes through .local/bin/secret, which lives in the repo.
+ALL_STEPS=(preflight homebrew clone secrets packages shells link cliproxyapi tools)
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 log() { echo -e "${BOLD}${BLUE}[bootstrap]${RESET} $*" | tee -a "$LOG_FILE"; }
@@ -45,14 +47,15 @@ REQUIRED_SECRETS=(
 )
 
 step_secrets() {
-  step "Secrets — Keychain check"
+  local SECRET="$DOTFILES_DIR/.local/bin/secret"
+  step "Secrets"
 
   for entry in "${REQUIRED_SECRETS[@]}"; do
     local service="${entry%%:*}"
     local description="${entry#*:}"
 
-    if security find-generic-password -a "$USER" -s "$service" -w &>/dev/null; then
-      success "${service} → already in Keychain"
+    if "$SECRET" get "$service" &>/dev/null; then
+      success "${service} → already stored"
       continue
     fi
 
@@ -64,26 +67,75 @@ step_secrets() {
     echo ""
 
     if [[ -n "$secret_value" ]]; then
-      security add-generic-password -a "$USER" -s "$service" -w "$secret_value" -U 2>/dev/null
-      success "${service} → stored in Keychain"
+      if printf '%s' "$secret_value" | "$SECRET" set "$service"; then
+        success "${service} → stored"
+      else
+        warn "${service} → not stored (no keyring available?)"
+      fi
     else
       warn "${service} → skipped (empty value)"
     fi
   done
 }
 
-# ─── Preflight ────────────────────────────────────────────────────────────────
-step_preflight() {
-  step "Preflight checks"
-  [[ "$(uname)" == "Darwin" ]] || error "This script is designed for macOS only."
-  success "macOS $(sw_vers -productVersion)"
+# ─── Platform ─────────────────────────────────────────────────────────────────
+# The only per-OS code here. An OS is one arm of the case below plus one
+# <os>_<hook> function per name in PLATFORM_HOOKS; main refuses to start if one
+# is missing. Everything else (brew bundle, brew services, stow, mise) is the
+# same on macOS and Linux because Homebrew runs on both.
+case "$(uname -s)" in
+  Darwin) OS=macos ;;
+  Linux) OS=linux ;; # WSL included
+  *) echo "Unsupported OS: $(uname -s). On Windows run scripts/bootstrap.ps1." >&2 && exit 1 ;;
+esac
+PLATFORM_HOOKS=(preflight login_shell)
 
+macos_preflight() {
+  success "macOS $(sw_vers -productVersion)"
   if ! xcode-select -p &>/dev/null; then
     log "Installing Xcode Command Line Tools..."
     xcode-select --install
     until xcode-select -p &>/dev/null; do sleep 5; done
   fi
   success "Xcode Command Line Tools OK"
+}
+
+macos_login_shell() {
+  local current
+  current=$(dscl . -read "/Users/${USER}" UserShell 2>/dev/null | awk '{print $2}')
+  [[ "$current" == "$1" ]] && return
+  log "Setting fish as default shell (requires sudo)..."
+  sudo dscl . -create "/Users/${USER}" UserShell "$1"
+}
+
+# Homebrew's prerequisites + secret-tool (.local/bin/secret). Goes by package
+# manager, not distro name, so derivatives work; a new family is one more arm.
+linux_preflight() {
+  local pkgs
+  if command_exists apt-get; then
+    pkgs=(build-essential procps curl file git libsecret-tools)
+    sudo apt-get update -qq && sudo apt-get install -y "${pkgs[@]}"
+  elif command_exists dnf; then
+    pkgs=(gcc gcc-c++ make procps-ng curl file git libsecret)
+    sudo dnf install -y "${pkgs[@]}"
+  elif command_exists pacman; then
+    pkgs=(base-devel procps-ng curl file git libsecret)
+    sudo pacman -S --needed --noconfirm "${pkgs[@]}"
+  else
+    error "No apt-get, dnf or pacman: install the Homebrew prerequisites by hand, then rerun from 'homebrew'."
+  fi
+  success "Linux prerequisites OK"
+}
+
+linux_login_shell() {
+  [[ "$(getent passwd "$USER" | cut -d: -f7)" == "$1" ]] && return
+  log "Setting fish as default shell (requires sudo)..."
+  sudo chsh -s "$1" "$USER"
+}
+
+step_preflight() {
+  step "Preflight ($OS)"
+  "${OS}_preflight"
 }
 
 # ─── Homebrew ─────────────────────────────────────────────────────────────────
@@ -95,13 +147,15 @@ step_homebrew() {
   else
     log "Installing Homebrew..."
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    if [[ -f "/opt/homebrew/bin/brew" ]]; then
-      eval "$(/opt/homebrew/bin/brew shellenv)"
-      # shellcheck disable=SC2016
-      echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >>"${HOME}/.zprofile"
-    else
-      eval "$(/usr/local/bin/brew shellenv)"
-    fi
+    local b
+    for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+      [[ -x "$b" ]] && break
+    done
+    eval "$("$b" shellenv)"
+    # Login shells other than fish (zsh on macOS, bash on Linux) need it too.
+    local rc="${HOME}/.zprofile"
+    [[ "$OS" == linux ]] && rc="${HOME}/.profile"
+    echo "eval \"\$(${b} shellenv)\"" >>"$rc"
   fi
   success "Homebrew $(brew --version | head -1)"
 }
@@ -154,15 +208,8 @@ step_shells() {
     success "${fish_bin} added to /etc/shells"
   fi
 
-  local current_shell
-  current_shell=$(dscl . -read "/Users/${USER}" UserShell 2>/dev/null | awk '{print $2}')
-  if [[ "$current_shell" != "$fish_bin" ]]; then
-    log "Setting fish as default shell (requires sudo)..."
-    sudo dscl . -create "/Users/${USER}" UserShell "$fish_bin"
-    success "Default shell → ${fish_bin}"
-  else
-    success "Default shell already set to fish"
-  fi
+  "${OS}_login_shell" "$fish_bin"
+  success "Default shell → ${fish_bin}"
 }
 
 # ─── Symlinks ─────────────────────────────────────────────────────────────────
@@ -228,8 +275,12 @@ step_cliproxyapi() {
 
   # The brew service reads $(brew --prefix)/etc/cliproxyapi.conf and takes no -config flag.
   ln -sfn "$HOME/.cli-proxy-api/config.yaml" "$(brew --prefix)/etc/cliproxyapi.conf"
-  brew services start cliproxyapi
-  success "CLIProxyAPI running"
+  # Linux: brew services needs systemd --user, often missing on WSL and in containers.
+  if brew services start cliproxyapi; then
+    success "CLIProxyAPI running"
+  else
+    warn "CLIProxyAPI not started as a service: run 'cliproxyapi' by hand, or enable systemd"
+  fi
 }
 
 # ─── Language tools ───────────────────────────────────────────────────────────
@@ -251,6 +302,10 @@ finish() {
 
 # ─── Main ─────────────────────────────────────────────────────────────────────
 main() {
+  local h
+  for h in "${PLATFORM_HOOKS[@]}"; do
+    declare -F "${OS}_$h" >/dev/null || error "OS '$OS' has no ${OS}_$h"
+  done
   local steps=("$@")
   [[ ${#steps[@]} -gt 0 ]] || steps=("${ALL_STEPS[@]}")
   for s in "${steps[@]}"; do

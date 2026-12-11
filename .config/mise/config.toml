@@ -23,12 +23,14 @@ experimental = true
 dir = "~/dotfiles"
 
 [tasks.install]
-description = "Installe une machine neuve de bout en bout (scripts/bootstrap.sh)"
+description = "Installe une machine neuve de bout en bout (bootstrap.sh, ou bootstrap.ps1 sous Windows)"
 run = "bash ./scripts/bootstrap.sh"
+run_windows = "powershell -ExecutionPolicy Bypass -File ./scripts/bootstrap.ps1"
 
 [tasks.stow]
 description = "Réapplique les symlinks Stow, CLIProxyAPI compris"
 run = "bash ./scripts/bootstrap.sh link cliproxyapi"
+run_windows = "powershell -ExecutionPolicy Bypass -File ./scripts/bootstrap.ps1 link"
 
 [tasks.brew]
 description = "Installe ce qui manque du Brewfile"

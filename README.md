@@ -1,6 +1,6 @@
 # 🛠️ Dotfiles — Loan CLERIS
 
-Personal macOS setup, managed with a Brewfile, GNU Stow and one bootstrap script. Not intended for public use, but feel free to use it as a reference.
+Personal setup for macOS (main), Linux and Windows, managed with a Brewfile, GNU Stow and one bootstrap script per shell family. Not intended for public use, but feel free to use it as a reference.
 
 ## ✨ Stack
 
@@ -21,13 +21,33 @@ Personal macOS setup, managed with a Brewfile, GNU Stow and one bootstrap script
 
 ## 🚀 Fresh Install
 
-One command to rule them all:
+macOS, Linux and WSL — one command:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/lcleris/dotfiles/main/scripts/bootstrap.sh | bash
 ```
 
-The script runs in order: Xcode CLI Tools → **collect secrets** → Homebrew → clone repo → `brew bundle` → login shell → stow symlinks → CLIProxyAPI → `mise install`.
+The script runs in order: preflight → Homebrew → clone repo → **collect secrets** → `brew bundle` → login shell → stow symlinks → CLIProxyAPI → `mise install`.
+
+Windows (PowerShell, Developer Mode on so symlinks work without admin):
+
+```powershell
+irm https://raw.githubusercontent.com/lcleris/dotfiles/main/scripts/bootstrap.ps1 | iex
+```
+
+It installs `scripts/winget.json`, links nvim, Zed, starship, mise, Claude and Codex configs, then runs `mise install`. fish, Ghostty and CLIProxyAPI stay on the Unix side: on Windows, use WSL for them.
+
+### How the OS split works
+
+| Where | What differs per OS |
+| --- | --- |
+| `scripts/bootstrap.sh` | `uname -s` picks `macos` or `linux`. Only `<os>_preflight` and `<os>_login_shell` differ; `main` refuses to start if an OS lacks one. Homebrew (Linuxbrew on Linux), stow, fish and mise run the same everywhere. |
+| `Brewfile` | Casks and Apple-only tools sit in an `if OS.mac?` block. |
+| `.local/bin/secret` | The secret store: Keychain on macOS, libsecret (`secret-tool`) on Linux. |
+| `scripts/bootstrap.ps1` + `scripts/winget.json` | The whole Windows side: its own link table (`$Links`) and package list. |
+| Configs | Each tool's own mechanism, no templates: fish skips missing paths, Zed uses `secondary-` (cmd on macOS, ctrl elsewhere), Claude hooks go through `$HOME/.local/bin/nb-hook`, which does nothing without the NotchBuddy app. |
+
+Adding a Linux distro family is one arm in `linux_preflight`. Adding an OS is one `case` arm plus its two functions.
 
 ### Run some steps only
 
@@ -59,17 +79,17 @@ mise tasks         # list all available tasks
 
 ## 🔐 Secrets & Environment Variables
 
-Secrets are stored in the **macOS Keychain** — never in plaintext, never committed to git.
+Secrets live in the OS secret store through `.local/bin/secret` (**macOS Keychain**, **libsecret** on Linux) — never in plaintext, never committed to git. Without a keyring (headless Linux, WSL) they are simply not loaded.
 
 ### How it works
 
-Each shell reads the values from the Keychain at startup. The files are tracked in this repo and contain **no actual values** — only the list of service names to look up.
+Each shell reads the values with `secret get` at startup. The files are tracked in this repo and contain **no actual values** — only the list of service names to look up.
 
 fish (`.config/fish/conf.d/10-secrets.fish`) — loops over the list:
 
 ```fish
 for __secret in SOPS_AGE_KEY
-    set -l __value (__keychain_get $__secret)
+    set -l __value (__secret_get $__secret)
     test -n "$__value"; and set -gx $__secret $__value
 end
 ```
@@ -78,14 +98,14 @@ It lives in `conf.d/`, which fish also loads in **non-interactive shells**, so e
 
 ### Automated provisioning
 
-The bootstrap script collects missing secrets **interactively before installation begins**. For each missing secret, it prompts for the value and stores it in the Keychain silently (input is hidden):
+The bootstrap script collects missing secrets **interactively**, right after cloning the repo. For each missing secret, it prompts for the value and stores it with `secret set` (input is hidden):
 
 ```
-━━━ Secrets — Keychain check ━━━
+━━━ Secrets ━━━
   ⚠ Secret missing: AKKA_LICENSE_KEY
   Akka License Key (Lightbend)
   Value: ████████              ← hidden input
-  ✓ AKKA_LICENSE_KEY → stored in Keychain
+  ✓ AKKA_LICENSE_KEY → stored
 ```
 
 On subsequent runs, already-stored secrets are skipped automatically.
