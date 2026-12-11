@@ -4,7 +4,19 @@
     "pr": "",
     "sessionUrl": false
   },
+  "permissions": {
+    "defaultMode": "auto"
+  },
   "model": "opus[1m]",
+  "skillOverrides": {
+    "peon-ping-log": "user-invocable-only",
+    "peon-ping-config": "user-invocable-only",
+    "bbq-mcp:bbq": "user-invocable-only",
+    "bbq-mcp:bbq-offload": "user-invocable-only",
+    "bbq-mcp:barbecue": "user-invocable-only",
+    "bbq-mcp:churrasco": "user-invocable-only",
+    "eli5:eli5": "user-invocable-only"
+  },
   "hooks": {
     "Notification": [
       {
@@ -332,7 +344,9 @@
     "pstack@cursor-plugins": true,
     "sentry@anthropic-plugin-directory": false,
     "expo@claude-plugins-official": true,
-    "neon-postgres@neon": false
+    "neon-postgres@neon": false,
+    "cursor-team-kit@cursor-local": true,
+    "vercel@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "bbq": {
@@ -370,22 +384,16 @@
         "source": "github",
         "repo": "neondatabase/agent-skills"
       }
+    },
+    "cursor-local": {
+      "source": {
+        "source": "directory",
+        "path": "/Users/loancleris/.claude/plugin-marketplaces/cursor-local"
+      }
     }
   },
   "effortLevel": "high",
   "tui": "fullscreen",
   "theme": "dark",
-  "agentPushNotifEnabled": true,
-  "skillOverrides": {
-    "peon-ping-log": "user-invocable-only",
-    "peon-ping-config": "user-invocable-only",
-    "bbq-mcp:bbq": "user-invocable-only",
-    "bbq-mcp:bbq-offload": "user-invocable-only",
-    "bbq-mcp:barbecue": "user-invocable-only",
-    "bbq-mcp:churrasco": "user-invocable-only",
-    "eli5:eli5": "user-invocable-only"
-  },
-  "permissions": {
-    "defaultMode": "auto"
-  }
+  "agentPushNotifEnabled": true
 }
