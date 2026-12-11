@@ -5,6 +5,8 @@ brew "shellcheck"
 brew "actionlint"
 # Simple, modern, secure file encryption
 brew "age"
+# Lightweight and flexible command-line JSON processor (git filter claude-settings; macOS ships it, Linux does not)
+brew "jq"
 # Clone of cat(1) with syntax highlighting and Git integration
 brew "bat"
 # Resource monitor. C++ version and continuation of bashtop and bpytop
