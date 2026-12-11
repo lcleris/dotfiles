@@ -1,5 +1,5 @@
 # Profil PowerShell — l'équivalent Windows de fish conf.d/ (00-env, 20-tools, 30-abbr).
-# Lié par scripts/bootstrap.ps1 dans Documents\PowerShell (pwsh 7) et
+# Lié via links.tsv (bootstrap.ps1) dans Documents\PowerShell (pwsh 7) et
 # Documents\WindowsPowerShell (5.1). Sur macOS/Linux, stow le pose dans
 # ~/.config/powershell, là où pwsh le cherche aussi.
 

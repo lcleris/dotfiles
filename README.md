@@ -6,7 +6,7 @@ Personal setup for macOS (main), Linux and Windows, managed with a Brewfile, GNU
 
 | Tool                                                | Role                                                |
 | --------------------------------------------------- | --------------------------------------------------- |
-| [Homebrew Bundle](https://docs.brew.sh/Brew-Bundle-and-Brewfile) | Packages and apps (`Brewfile`)        |
+| [Homebrew Bundle](https://docs.brew.sh/Brew-Bundle-and-Brewfile) | Packages and apps (`packages/Brewfile`) |
 | [GNU Stow](https://www.gnu.org/software/stow/)      | Dotfiles symlink manager                            |
 | [MISE](https://mise.jdx.dev/)                       | Universal version manager (Node, Rust, Ruby, Java…) |
 | [fish](https://fishshell.com/)                      | Primary shell                                       |
@@ -24,7 +24,7 @@ Personal setup for macOS (main), Linux and Windows, managed with a Brewfile, GNU
 macOS, Linux and WSL — one command:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/lcleris/dotfiles/main/scripts/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/lcleris/dotfiles/main/bootstrap.sh | bash
 ```
 
 The script runs in order: preflight → Homebrew → clone repo → **collect secrets** → `brew bundle` → login shell → stow symlinks → CLIProxyAPI → `mise install`.
@@ -32,30 +32,49 @@ The script runs in order: preflight → Homebrew → clone repo → **collect se
 Windows (PowerShell, Developer Mode on so symlinks work without admin):
 
 ```powershell
-irm https://raw.githubusercontent.com/lcleris/dotfiles/main/scripts/bootstrap.ps1 | iex
+irm https://raw.githubusercontent.com/lcleris/dotfiles/main/bootstrap.ps1 | iex
 ```
 
-It installs `scripts/winget.json`, links nvim, Zed, starship, mise, Claude and Codex configs, then runs `mise install`. fish, Ghostty and CLIProxyAPI stay on the Unix side: on Windows, use WSL for them.
+It installs `packages/winget.json`, links the `windows` rows of `links.tsv` (nvim, Zed, starship, mise, PowerShell, Claude, Codex), then runs `mise install`. fish, Ghostty and CLIProxyAPI stay on the Unix side: on Windows, use WSL for them.
 
-### How the OS split works
+### Repo layout
 
-| Where | What differs per OS |
+```
+bootstrap.sh             entry for macOS, Linux, WSL: picks the OS, loads install/
+bootstrap.ps1            entry for Windows: preflight, git, clone, then install/os/windows.ps1
+install/
+  steps.sh               the Unix steps, identical on macOS and Linux (no OS tests)
+  os/macos.sh            what differs on macOS: preflight, login shell, shell rc
+  os/linux.sh            the same contract for Linux (apt, dnf or pacman)
+  os/windows.ps1         the Windows steps after clone: winget, links, mise
+packages/
+  Brewfile               macOS + Linux (casks and Apple tools in `if OS.mac?`)
+  linux-prereqs.txt      Homebrew's prerequisites, one line per Linux package manager
+  winget.json            Windows
+links.tsv                which repo folder lands where, per OS (unix / windows)
+test/verify-bootstrap.py proves the Unix link steps are safe on a used machine
+scripts/                 standalone tools: cliproxy git filter, git signing setup
+.config/ .claude/ .codex/ .local/bin/   the configs themselves
+```
+
+`install/steps.sh` calls only `os_preflight`, `os_login_shell` and `$SHELL_RC` from the OS file, and refuses to start if one is missing. Configs use each tool's own mechanism instead of templates: fish skips missing paths, Zed uses `secondary-` (cmd on macOS, ctrl elsewhere), Claude hooks go through `$HOME/.local/bin/nb-hook`, which does nothing without the NotchBuddy app. Secrets go through `.local/bin/secret` (Keychain on macOS, libsecret on Linux).
+
+| To add | Edit |
 | --- | --- |
-| `scripts/bootstrap.sh` | `uname -s` picks `macos` or `linux`. Only `<os>_preflight` and `<os>_login_shell` differ; `main` refuses to start if an OS lacks one. Homebrew (Linuxbrew on Linux), stow, fish and mise run the same everywhere. |
-| `Brewfile` | Casks and Apple-only tools sit in an `if OS.mac?` block. |
-| `.local/bin/secret` | The secret store: Keychain on macOS, libsecret (`secret-tool`) on Linux. |
-| `scripts/bootstrap.ps1` + `scripts/winget.json` | The whole Windows side: its own link table (`$Links`) and package list. |
-| Configs | Each tool's own mechanism, no templates: fish skips missing paths, Zed uses `secondary-` (cmd on macOS, ctrl elsewhere), Claude hooks go through `$HOME/.local/bin/nb-hook`, which does nothing without the NotchBuddy app. |
-
-Adding a Linux distro family is one arm in `linux_preflight`. Adding an OS is one `case` arm plus its two functions.
+| a tool on macOS + Linux | one line in `packages/Brewfile` (inside `if OS.mac?` if Mac-only) |
+| a tool on Windows | one entry in `packages/winget.json` |
+| a config | a folder under `.config/`: linked on macOS + Linux with no other edit; one `windows` row in `links.tsv` for Windows |
+| a config somewhere other than `~/.config` | one row in `links.tsv` (bash, PowerShell and the verify harness all read it) |
+| a Linux package manager | one line in `packages/linux-prereqs.txt`, one arm in `install/os/linux.sh` |
+| an OS | `install/os/<os>.sh` with the contract above, plus one arm in `bootstrap.sh` |
 
 ### Run some steps only
 
 Each step is idempotent and can run on its own. Pass the step names as arguments:
 
 ```bash
-bash ./scripts/bootstrap.sh link cliproxyapi   # re-apply symlinks
-curl -fsSL https://raw.githubusercontent.com/lcleris/dotfiles/main/scripts/bootstrap.sh | bash -s -- packages
+bash ./bootstrap.sh link cliproxyapi   # re-apply symlinks
+curl -fsSL https://raw.githubusercontent.com/lcleris/dotfiles/main/bootstrap.sh | bash -s -- packages
 ```
 
 Steps: `preflight` · `secrets` · `homebrew` · `clone` · `packages` · `shells` · `link` · `cliproxyapi` · `tools`
@@ -65,15 +84,15 @@ Steps: `preflight` · `secrets` · `homebrew` · `clone` · `packages` · `shell
 ```bash
 mise run install   # full bootstrap
 mise run stow      # re-apply the stow symlinks and the CLIProxyAPI config
-mise run brew      # install what the Brewfile lists and is missing
-mise run check     # list Brewfile entries that are not installed
+mise run brew      # install what packages/Brewfile lists and is missing
+mise run check     # list packages/Brewfile entries that are not installed
 mise run verify    # prove the install steps are safe on an already-used Mac
 mise tasks         # list all available tasks
 ```
 
 ### Verify the install
 
-`scripts/verify-bootstrap.py` runs the real `link` and `cliproxyapi` steps in a throwaway HOME, once for each of 40 combinations of what a used Mac may already have (stale links, conflicting configs, OAuth tokens, and so on). It checks that the install never aborts, never loses a user file, links every file to the right place, keeps private folders private, and gives the same result when run again or in another step order. The `verify-bootstrap` skill in `.claude/skills/` describes the properties, the bounds, and how to tell a real break from a harness error.
+`test/verify-bootstrap.py` runs the real `link` and `cliproxyapi` steps in a throwaway HOME, once for each of 40 combinations of what a used Mac may already have (stale links, conflicting configs, OAuth tokens, and so on). It checks that the install never aborts, never loses a user file, links every file to the right place, keeps private folders private, and gives the same result when run again or in another step order. The `verify-bootstrap` skill in `.claude/skills/` describes the properties, the bounds, and how to tell a real break from a harness error.
 
 ---
 
@@ -112,7 +131,7 @@ On subsequent runs, already-stored secrets are skipped automatically.
 
 ### Adding a new secret
 
-**1. Register it in `scripts/bootstrap.sh`:**
+**1. Register it in `install/steps.sh`:**
 
 ```bash
 REQUIRED_SECRETS=(
@@ -145,7 +164,7 @@ dotfiles/.config/starship/ →  ~/.config/starship
 dotfiles/.config/rex/      →  ~/.config/rex
 ```
 
-A few packages live under `dotfiles/.config/` for organization but are stowed to their **real** (non-XDG) config location instead of `~/.config/`, so they're excluded from the mapping above via `stow --ignore`:
+Every mapping comes from `links.tsv`. A few packages live under `dotfiles/.config/` for organization but have their own row with their **real** (non-XDG) location; the install takes them out of the `.config` mapping with `stow --ignore`:
 
 ```
 dotfiles/.config/cli-proxy-api/config.yaml →  ~/.cli-proxy-api/config.yaml
@@ -157,18 +176,18 @@ Only the tracked files/dirs get symlinked — untracked runtime state next to th
 `bootstrap.sh` runs stow during a full install. To re-apply it:
 
 ```bash
-mise run stow   # = bash scripts/bootstrap.sh link cliproxyapi
+mise run stow   # = bash bootstrap.sh link cliproxyapi
 ```
 
 ---
 
-## 📦 Packages: Brewfile
+## 📦 Packages
 
-Every Homebrew formula, cask and tap lives in `Brewfile`. `bootstrap.sh packages` runs `brew bundle install --no-upgrade`, so it installs what is missing and leaves installed versions alone.
+Every Homebrew formula, cask and tap lives in `packages/Brewfile` (Windows: `packages/winget.json`). `bootstrap.sh packages` runs `brew bundle install --no-upgrade`, so it installs what is missing and leaves installed versions alone.
 
 ```bash
-brew bundle dump --force --describe --file=Brewfile   # record what is installed now
-brew bundle cleanup --file=Brewfile                   # list what is installed but not listed (add --force to uninstall)
+brew bundle dump --force --describe --file=packages/Brewfile   # record what is installed now
+brew bundle cleanup --file=packages/Brewfile                   # list what is installed but not listed (add --force to uninstall)
 ```
 
 ---
@@ -227,7 +246,7 @@ Secrets live in `conf.d/`, which fish sources in **non-interactive shells too** 
 `bootstrap.sh` does it during a full install and asks for sudo. To run that step alone:
 
 ```bash
-bash scripts/bootstrap.sh shells
+bash bootstrap.sh shells
 ```
 
 Or by hand:
@@ -252,7 +271,7 @@ chsh -s /opt/homebrew/bin/fish
 
 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) runs on `127.0.0.1:8317` and spreads Claude Code requests over several Claude subscriptions (`routing` in the config: round-robin + session affinity, failover when an account hits its limit).
 
-- Installed via Homebrew (`cliproxyapi` in the `Brewfile`), run by `bootstrap.sh cliproxyapi` as a `brew services` login service: launchd restarts it if it crashes.
+- Installed via Homebrew (`cliproxyapi` in `packages/Brewfile`), run by `bootstrap.sh cliproxyapi` as a `brew services` login service: launchd restarts it if it crashes.
 - Config: `~/.cli-proxy-api/config.yaml` (symlinked from `dotfiles/.config/cli-proxy-api/config.yaml`). The Homebrew service reads `/opt/homebrew/etc/cliproxyapi.conf`, which that step points at that file.
 - **Secrets never reach git.** The client key (`access.api-keys`) and the management key (`management.secret-key`) live in the Keychain as `CLIPROXY_API_KEY` / `CLIPROXY_MANAGEMENT_KEY`. A git filter (`.gitattributes` → `scripts/cliproxy-secrets.sh`) swaps them for placeholders on `git add` and writes the real values back on checkout. The filter is enabled per clone by `bootstrap.sh cliproxyapi` (`git config filter.cliproxy-secrets.*`), so run that step before committing from a fresh clone.
 - The OAuth tokens (`~/.cli-proxy-api/claude-*.json`) and logs stay untracked in the real `~/.cli-proxy-api/` directory. On a new machine, sign in again with `cliproxyapi -claude-login` (once per account).
@@ -290,7 +309,7 @@ cliproxyapi -claude-login                # add or re-login an account
 
 - Config: `~/.config/rex/init.lua` (symlinked from `dotfiles/.config/rex/init.lua`)
 - Migrated from the Zellij config: the Zellij modes (`locked`, `pane`, `tab`, `resize`, `scroll`, `session`, `tmux`) are Rex key modes entered with the same keys (`Ctrl g/a/t/n/s/x/b`), plus Ghostty's `cmd+arrows` pane focus and `cmd+shift+left/right` tab switching.
-- Rex itself is not in the `Brewfile` (the app manages its own updates). Theme and font are set in Rex Settings, not in `init.lua`.
+- Rex itself is not in `packages/Brewfile` (the app manages its own updates). Theme and font are set in Rex Settings, not in `init.lua`.
 - Validate after editing: `rex config check`, then *Reload Config* in Rex.
 
 ---
