@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Bounded exhaustive check of the install steps in scripts/bootstrap.sh.
+"""Bounded exhaustive check of the install steps in bootstrap.sh (install/steps.sh).
 
 Runs the real `bootstrap.sh link cliproxyapi` in a throwaway HOME and a
 throwaway copy of the repo, once for every combination of the pre-existing
 states in SLOTS, and checks the properties in .claude/skills/verify-bootstrap.
 
-usage: scripts/verify-bootstrap.py [--repo DIR] [--only P1,P3] [-j N]
+usage: test/verify-bootstrap.py [--repo DIR] [--only P1,P3] [-j N]
 """
 import argparse
 import hashlib
@@ -26,18 +26,40 @@ STOW_DEFAULT_IGNORE = re.compile(
 )
 
 
+LINKS = {}  # unix rows of links.tsv: src -> (target relative to HOME or None, mode or None)
+
+# Hand-written, so a wrong links.tsv fails here instead of agreeing with itself.
+ANCHORS = {
+    ".config/fish/config.fish": ".config/fish/config.fish",
+    ".config/cli-proxy-api/config.yaml": ".cli-proxy-api/config.yaml",
+    ".claude/settings.json": ".claude/settings.json",
+    ".claude/skills/verify-bootstrap/SKILL.md": None,
+    ".codex/AGENTS.md": ".codex/AGENTS.md",
+    ".local/bin/cpuq": ".local/bin/cpuq",
+    "links.tsv": None,
+}
+
+
+def load_links(repo):
+    rows = [l.split() for l in (repo / "links.tsv").read_text().splitlines() if l.startswith("unix")]
+    return {r[1]: (None if r[2] == "-" else r[2].removeprefix("~/"), int(r[3], 8) if len(r) > 3 else None)
+            for r in rows}
+
+
 def home_target(rel, home):
-    """Where step_link / step_cliproxyapi stow a repo path. None if it is not stowed."""
-    p = rel.split("/")
-    if p[0] == ".claude":
-        return None if len(p) > 1 and p[1] == "skills" else home / rel
-    if p[0] == ".codex" or p[:2] == [".local", "bin"]:
-        return home / rel
-    if p[0] == ".config" and len(p) > 1:
-        if p[1] == "cli-proxy-api":
-            return home.joinpath(".cli-proxy-api", *p[2:])
-        return home / rel
-    return None
+    """Where links.tsv says a repo path lands. None if it is not linked."""
+    srcs = [s for s in LINKS if rel == s or rel.startswith(s + "/")]
+    if not srcs:
+        return None
+    src = max(srcs, key=len)
+    target = LINKS[src][0]
+    return None if target is None else home / target / rel[len(src):].lstrip("/")
+
+
+def anchor_violations():
+    home = Path("/HOME")
+    return [f"P2 links.tsv sends {rel} to {home_target(rel, home)}, want {want and home / want}"
+            for rel, want in ANCHORS.items() if home_target(rel, home) != (want and home / want)]
 
 
 def user_file(rel, content):
@@ -138,7 +160,7 @@ def new_case(root, tmpl, name):
 
 
 def run(case, steps):
-    r = subprocess.run(["bash", str(case / "dotfiles/scripts/bootstrap.sh"), *steps],
+    r = subprocess.run(["bash", str(case / "dotfiles/bootstrap.sh"), *steps],
                        env=env_for(case), capture_output=True, text=True)
     return r.returncode, (r.stdout + r.stderr)[-1500:]
 
@@ -216,7 +238,9 @@ def check_state(case, tracked, seeded):
         adopted = code == " M" and dest is not None and seeded.get(dest.relative_to(home).as_posix()) == (repo / rel).read_text()
         if not adopted:
             bad.append(f"P4 repo changed by the install: {line}")
-    for rel, mode in [(".claude", None), (".cli-proxy-api", 0o700)]:
+    # Every links.tsv target, plus the two promises pinned by hand (anchors for P5).
+    promised = {(".claude", None), (".cli-proxy-api", 0o700)} | {(t, m) for t, m in LINKS.values() if t is not None}
+    for rel, mode in sorted(promised, key=str):
         d = home / rel
         if d.is_symlink() or not d.is_dir():
             bad.append(f"P5 ~/{rel} is not a real directory")
@@ -275,6 +299,8 @@ def main():
     root = Path(tempfile.mkdtemp(prefix="verify-bootstrap."))
     try:
         tmpl, tracked = make_template(a.repo.resolve(), root)
+        LINKS.update(load_links(tmpl))
+        anchor_bad = anchor_violations()
         combos = list(itertools.product(*[[(s, v) for v in states] for s, states in SLOTS.items()]))
         with ThreadPoolExecutor(a.j) as pool:
             results = list(pool.map(lambda ic: check_combo(root, tmpl, tracked, *ic), enumerate(combos)))
@@ -287,6 +313,8 @@ def main():
     for name, bad in results:
         for v in bad:
             by_violation.setdefault(re.sub(r"[0-9a-f]{12}", "…", v), []).append(name)
+    for v in anchor_bad:
+        by_violation.setdefault(v, []).append("links.tsv")
     for v in order_bad:
         by_violation.setdefault(v, []).append("order check")
     shown = {v: n for v, n in by_violation.items() if not only or v[:2] in only}

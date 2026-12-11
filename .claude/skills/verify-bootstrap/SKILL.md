@@ -1,11 +1,11 @@
 ---
 name: verify-bootstrap
-description: Check that the dotfiles install cannot break a Mac. Use in ~/dotfiles before committing any change to scripts/bootstrap.sh, scripts/cliproxy-secrets.sh, .gitattributes, or to which folders under .config/ or .claude/ exist, and whenever someone asks whether the install is safe to run on an existing machine.
+description: Check that the dotfiles install cannot break a Mac. Use in ~/dotfiles before committing any change to bootstrap.sh, install/steps.sh, links.tsv, scripts/cliproxy-secrets.sh, .gitattributes, or to which folders under .config/ or .claude/ exist, and whenever someone asks whether the install is safe to run on an existing machine.
 ---
 
 # Verify the bootstrap install
 
-`scripts/verify-bootstrap.py` runs the real `scripts/bootstrap.sh link cliproxyapi` in a throwaway HOME and a throwaway copy of the repo. It does this once for every combination of the starting states below, and checks seven properties on the result. Nothing touches the real HOME, Homebrew, or Keychain.
+`test/verify-bootstrap.py` runs the real `bootstrap.sh link cliproxyapi` (steps from `install/steps.sh`, macOS hooks from `install/os/macos.sh`) in a throwaway HOME and a throwaway copy of the repo. It does this once for every combination of the starting states below, and checks seven properties on the result. Nothing touches the real HOME, Homebrew, or Keychain.
 
 ## The properties
 
@@ -39,7 +39,8 @@ Assumptions:
 
 Not covered:
 - The steps `preflight`, `secrets`, `homebrew`, `clone`, `packages`, `shells` and `tools`. They talk to the network, sudo, the Keychain or Homebrew.
-- Whether the Brewfile installs cleanly.
+- Whether `packages/Brewfile` installs cleanly.
+- Linux and Windows. The harness runs the macOS path only; `links.tsv`'s `windows` rows are not checked.
 - Folders under `~/.config` other than `fish`, beyond the assumption that stow treats them the same way.
 - States outside the table, such as unreadable files or a full disk.
 
@@ -47,7 +48,7 @@ Not covered:
 
 ```bash
 cd ~/dotfiles
-cpuq python3 scripts/verify-bootstrap.py   # or: mise run verify. Drop cpuq if it is not on PATH.
+cpuq python3 test/verify-bootstrap.py   # or: mise run verify. Drop cpuq if it is not on PATH.
 ```
 
 It needs macOS (it copies with `cp -c`), python3, stow, git and jq. It takes about 10 s on 10 cores, and `-j N` sets the number of parallel cases. The exit code is 0 only when nothing fails.
@@ -66,17 +67,17 @@ A new `FAIL` is a real bug when the step really did that on disk. Rerun the one 
 
 ```bash
 r=$(mktemp -d); mkdir -p "$r/home" "$r/bin" "$r/prefix/etc"
-git clone -q ~/dotfiles "$r/dotfiles"; cp ~/dotfiles/scripts/bootstrap.sh "$r/dotfiles/scripts/"
+git clone -q ~/dotfiles "$r/dotfiles"; cp ~/dotfiles/bootstrap.sh ~/dotfiles/links.tsv "$r/dotfiles/"; cp -R ~/dotfiles/install "$r/dotfiles/"
 printf '#!/bin/sh\n[ "$1" = --prefix ] && echo %s/prefix || echo "brew $*"\n' "$r" > "$r/bin/brew"; chmod +x "$r/bin/brew"
 # seed the case's slot states under $r/home, then:
 HOME="$r/home" USER=verify-bootstrap-nobody DOTFILES_DIR="$r/dotfiles" PATH="$r/bin:$PATH" \
-  bash "$r/dotfiles/scripts/bootstrap.sh" link cliproxyapi
+  bash "$r/dotfiles/bootstrap.sh" link cliproxyapi
 ```
 
 It is a modeling error when the script and the harness disagree about what the install should do. That happens in four places:
 
-- **`home_target()`** restates where each stow call in `step_link` and `step_cliproxyapi` puts a repo path. If you add, remove or retarget a stow call or an `--ignore`, change `home_target()` the same way. That function plus the stow calls are the contract.
-- **P5's list** of real-directory promises. If a step starts keeping a new folder real, add it.
+- **`links.tsv`** is the contract. `step_link` builds every stow call and `--ignore` from its `unix` rows, and the harness's `home_target()` reads the same rows. Because both read one table, the harness also holds hand-written `ANCHORS` (a few repo paths and where they must land) and two pinned P5 promises; a wrong row fails there instead of agreeing with itself. Add an anchor when a new row encodes a promise worth keeping.
+- **P5's list** is every `links.tsv` target plus the two pinned promises (`~/.claude` real, `~/.cli-proxy-api` real with mode 700).
 - **`STEPS`** lists the steps that run. If a new step writes into HOME without the network or sudo, add it, and add a slot for what it meets.
 - **Snapshot normalization** replaces the case path with `CASE` and backup timestamps with `TIME`. A P6 or P7 diff that shows only a value like that is a harness bug.
 
@@ -84,36 +85,36 @@ Never weaken a property or drop a slot just to get a pass. If the code is right 
 
 ## When you change the verification
 
-Reprove that it can still fail. Break the code in each of these ways, one at a time, and run the check. Each one must add the listed violation on top of the known findings, if any. Then restore the file with `git checkout -- scripts/bootstrap.sh`.
+Reprove that it can still fail. Break the code in each of these ways, one at a time, and run the check. Each one must add the listed violation on top of the known findings, if any. Then restore the file with `git checkout -- install/steps.sh links.tsv`.
 
-| Break in `scripts/bootstrap.sh` | Must add |
+| Break | Must add |
 |---|---|
-| remove `--adopt` from `restow()` | P1 |
-| drop `--ignore='^cli-proxy-api$'` from the `.config` stow | P2 stray link `~/.config/cli-proxy-api` |
-| drop `--ignore='^skills$'` from the `.claude` stow | P2 stray link `~/.claude/skills` |
-| add `touch "$DOTFILES_DIR/.config/fish/generated.fish"` at the top of `step_link` | P4 |
-| remove `chmod 700 "$HOME/.cli-proxy-api"` | P5 mode |
-| drop the `grep -qxF .DS_Store … \|\|` guard | P6 |
-| add `rm -f "$HOME/.cli-proxy-api/config.yaml"` at the top of `step_link` | P7 |
-| replace `done < <(find …)` in `step_link` with `done < /dev/null` | P1 |
+| delete the `unix .claude/skills -` row in `links.tsv` | P2 `links.tsv sends .claude/skills/… to …, want None` |
+| change `700` to `755` on the `.config/cli-proxy-api` row | P5 mode |
+| remove `--adopt` from `restow()` in `install/steps.sh` | P1 |
+| remove the `chmod "$mode" "$target"` line in `step_link` | P5 mode |
 | replace `move_aside "$dest"` in `step_link`'s `find` loop with `rm -f "$dest"` | P3 `~/.config/fish` lost |
+| drop the `grep -qxF .DS_Store … \|\|` guard | P6 |
+| add `touch "$DOTFILES_DIR/.config/fish/generated.fish"` at the top of `step_link` | P4 |
 
 ## Coverage and sync
 
 The verification describes these files and functions:
 
-- `scripts/bootstrap.sh`, in `step_link`, `step_cliproxyapi`, `restow`, `move_aside` and `main`'s step dispatch
-- `scripts/cliproxy-secrets.sh`, the smudge path with no Keychain entry
+- `bootstrap.sh` (finding the code, OS dispatch) and `install/steps.sh`, in `step_link`, `link_rows`, `step_cliproxyapi`, `restow`, `move_aside` and `main`'s step and contract checks
+- `links.tsv`, the `unix` rows
+- `install/os/macos.sh`, only that it satisfies the contract (its hooks do not run)
+- `scripts/cliproxy-secrets.sh`, the smudge path with no secret stored (it reads through `.local/bin/secret`)
 - `.gitattributes`, the filter assignments
-- the folder layout of `.config/` and `.claude/`, through `home_target()`
+- the folder layout of `.config/` and `.claude/`
 
-**Sync commit:** `25585d996009e9420160d5312827c0929e37d281`
+**Sync commit:** `b2acab5b35b1a0646f4c99e35b0de858a43d5e90`
 
 To see whether the verification needs another look:
 
 ```bash
-git diff --stat 25585d99..HEAD -- scripts/bootstrap.sh scripts/cliproxy-secrets.sh .gitattributes
-git diff --stat 25585d99..HEAD --diff-filter=AD -- .config .claude
+git diff --stat b2acab5b..HEAD -- bootstrap.sh install links.tsv scripts/cliproxy-secrets.sh .gitattributes
+git diff --stat b2acab5b..HEAD --diff-filter=AD -- .config .claude
 ```
 
 If that commit is no longer in the history (after a squash merge), diff from the commit that last changed this file instead: `git log -1 --format=%H -- .claude/skills/verify-bootstrap/SKILL.md`.

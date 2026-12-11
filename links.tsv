@@ -1,0 +1,32 @@
+# links.tsv — where each repo folder lands in HOME, per OS. The only list of it:
+# install/steps.sh (unix), install/os/windows.ps1 and test/verify-bootstrap.py read it.
+#
+#   os      unix (macOS + Linux, linked by GNU stow) | windows (linked by windows.ps1)
+#   src     repo folder; its children are linked into target
+#   target  a real directory. ~ = HOME. Windows also: %APPDATA%, %LOCALAPPDATA%, %DOCUMENTS%
+#           - = never linked (a child row of another src, e.g. .claude/skills)
+#   mode    optional chmod of target
+#
+# A row whose src sits directly inside another row's src is taken out of the parent
+# (stow --ignore on unix). The same src may appear twice (powershell on windows).
+# New config in .config/: nothing to do on unix; one windows row if Windows wants it.
+
+# os     src                    target                      mode
+unix     .config                ~/.config
+unix     .config/cli-proxy-api  ~/.cli-proxy-api            700
+unix     .claude                ~/.claude
+unix     .claude/skills         -
+unix     .codex                 ~/.codex
+unix     .local/bin             ~/.local/bin
+
+windows  .config/nvim           %LOCALAPPDATA%/nvim
+windows  .config/zed            %APPDATA%/Zed
+windows  .config/starship       ~/.config/starship
+windows  .config/mise           ~/.config/mise
+windows  .config/powershell     %DOCUMENTS%/PowerShell
+windows  .config/powershell     %DOCUMENTS%/WindowsPowerShell
+windows  .claude                ~/.claude
+windows  .claude/skills         -
+windows  .codex                 ~/.codex
+windows  .local/bin             ~/.local/bin
+windows  .local/bin/cpuq        -

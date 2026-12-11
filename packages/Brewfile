@@ -1,11 +1,14 @@
-tap "cameroncooke/axe"
 tap "getsentry/tools"
+tap "derailed/k9s"
+tap "hashicorp/tap"
 # Static analysis and lint tool, for (ba)sh scripts
 brew "shellcheck"
 # Static checker for GitHub Actions workflow files
 brew "actionlint"
 # Simple, modern, secure file encryption
 brew "age"
+# Lightweight and flexible command-line JSON processor (git filter claude-settings; macOS ships it, Linux does not)
+brew "jq"
 # Clone of cat(1) with syntax highlighting and Git integration
 brew "bat"
 # Resource monitor. C++ version and continuation of bashtop and bpytop
@@ -16,10 +19,10 @@ brew "carapace"
 brew "cliproxyapi"
 # Console Matrix
 brew "cmatrix"
-# Dependency manager for Cocoa projects
-brew "cocoapods"
 # Pack, ship and run any application as a lightweight container
 brew "docker"
+# Kubernetes command-line interface
+brew "kubernetes-cli"
 # Lean Theorem Prover installer and version manager
 brew "elan-init"
 # Modern, maintained replacement for ls
@@ -60,14 +63,10 @@ brew "lazygit"
 brew "mise"
 # Simple tool to make locally trusted development certificates
 brew "mkcert"
-# Deep clean and optimize your Mac
-brew "mole"
 # Ambitious Vim-fork focused on extensibility and agility
 brew "neovim"
 # OpenAPI Diff and Breaking Changes
 brew "oasdiff"
-# Identify unused code in Swift projects
-brew "periphery"
 # PDF rendering library (based on the xpdf-3.0 code base)
 brew "poppler"
 # Search tool like grep and The Silver Searcher
@@ -78,36 +77,51 @@ brew "sops"
 brew "starship"
 # Organize software neatly under a single directory tree (e.g. /usr/local)
 brew "stow"
-# Formatting tool for reformatting Swift code
-brew "swiftformat"
-# Tool to enforce Swift style and conventions
-brew "swiftlint"
 # Extremely fast Python package installer and resolver, written in Rust
 brew "uv"
 # Watch files and take action when they change
 brew "watchman"
 # CLI for Git worktree management, designed for parallel AI agent workflows
 brew "worktrunk"
-# Generate your Xcode project from a spec file and your folder structure
-brew "xcodegen"
 # Shell extension to navigate your filesystem faster
 brew "zoxide"
-# CLI tool for interacting with iOS Simulators via accessibility and HID APIs
-brew "cameroncooke/axe/axe", trusted: true
 # Sentry command-line client for some generic tasks
-brew "getsentry/tools/sentry-cli", trusted: true
-# Tools for building Android applications
-cask "android-studio"
-cask "font-atkinson-hyperlegible-mono"
-cask "font-atkinson-hyperlegible-next"
-cask "font-fira-code-nerd-font"
-cask "font-jetbrains-mono-nerd-font"
-# Set of tools to manage resources and applications hosted on Google Cloud
-cask "gcloud-cli"
-# Free cross-platform office suite, fresh version
-cask "libreoffice"
-# Replacement for Docker Desktop
-cask "orbstack"
-# Native desktop client for WhatsApp
-cask "whatsapp"
-cask "ghostty"
+brew "getsentry/tools/sentry", trusted: true
+# Kubernetes CLI To Manage Your Clusters In Style!
+brew "derailed/k9s/k9s", trusted: true
+# Terraform
+brew "hashicorp/tap/terraform", trusted: true
+
+# macOS only: casks and Apple-platform tools. Linux gets the rest from Linuxbrew.
+if OS.mac?
+  tap "cameroncooke/axe"
+  # Dependency manager for Cocoa projects
+  brew "cocoapods"
+  # Deep clean and optimize your Mac
+  brew "mole"
+  # Formatting tool for reformatting Swift code
+  brew "swiftformat"
+  # Tool to enforce Swift style and conventions
+  brew "swiftlint"
+  # Generate your Xcode project from a spec file and your folder structure
+  brew "xcodegen"
+  # CLI tool for interacting with iOS Simulators via accessibility and HID APIs
+  brew "cameroncooke/axe/axe", trusted: true
+  # Tools for building Android applications
+  cask "android-studio"
+  cask "font-atkinson-hyperlegible-mono"
+  cask "font-atkinson-hyperlegible-next"
+  cask "font-fira-code-nerd-font"
+  cask "font-jetbrains-mono-nerd-font"
+  # Set of tools to manage resources and applications hosted on Google Cloud
+  cask "gcloud-cli"
+  # Game development engine
+  cask "godot"
+  # Free cross-platform office suite, fresh version
+  cask "libreoffice"
+  # Replacement for Docker Desktop
+  cask "orbstack"
+  # Native desktop client for WhatsApp
+  cask "whatsapp"
+  cask "ghostty"
+end

@@ -23,21 +23,23 @@ experimental = true
 dir = "~/dotfiles"
 
 [tasks.install]
-description = "Installe une machine neuve de bout en bout (scripts/bootstrap.sh)"
-run = "bash ./scripts/bootstrap.sh"
+description = "Installe une machine neuve de bout en bout (bootstrap.sh, ou bootstrap.ps1 sous Windows)"
+run = "bash ./bootstrap.sh"
+run_windows = "powershell -ExecutionPolicy Bypass -File ./bootstrap.ps1"
 
 [tasks.stow]
 description = "Réapplique les symlinks Stow, CLIProxyAPI compris"
-run = "bash ./scripts/bootstrap.sh link cliproxyapi"
+run = "bash ./bootstrap.sh link cliproxyapi"
+run_windows = "powershell -ExecutionPolicy Bypass -File ./bootstrap.ps1 link"
 
 [tasks.brew]
-description = "Installe ce qui manque du Brewfile"
-run = "bash ./scripts/bootstrap.sh packages"
+description = "Installe ce qui manque de packages/Brewfile"
+run = "bash ./bootstrap.sh packages"
 
 [tasks.check]
-description = "Liste les paquets du Brewfile qui ne sont pas installés"
-run = "brew bundle check --verbose --no-upgrade --file=Brewfile"
+description = "Liste les paquets de packages/Brewfile qui ne sont pas installés"
+run = "brew bundle check --verbose --no-upgrade --file=packages/Brewfile"
 
 [tasks.verify]
 description = "Vérifie que l'install ne casse rien sur une machine déjà utilisée (voir .claude/skills/verify-bootstrap)"
-run = "python3 scripts/verify-bootstrap.py"
+run = "python3 test/verify-bootstrap.py"

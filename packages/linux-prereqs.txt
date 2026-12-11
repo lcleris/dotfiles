@@ -1,0 +1,5 @@
+# Installed by install/os/linux.sh before Homebrew: Homebrew's own prerequisites
+# plus secret-tool (.local/bin/secret). One line per package manager.
+apt-get  build-essential procps curl file git libsecret-tools
+dnf      gcc gcc-c++ make procps-ng curl file git libsecret
+pacman   base-devel procps-ng curl file git libsecret

@@ -454,7 +454,9 @@ def hook_bash():
     cmd = inp.get('command') or ''
     if re.search(r'\bcpuq\b', cmd) or not is_heavy(cmd):
         return
-    new = dict(inp, command=shlex.quote(SELF) + ' /bin/zsh -c ' + shlex.quote(cmd))
+    # Claude Code runs Bash commands in zsh on macOS; Linux often has no zsh.
+    sh = '/bin/zsh' if os.path.exists('/bin/zsh') else '/bin/bash'
+    new = dict(inp, command=shlex.quote(SELF) + f' {sh} -c ' + shlex.quote(cmd))
     timeout = inp.get('timeout') or 0
     out = {'hookEventName': 'PreToolUse', 'updatedInput': new}
     p = probe(cmd)

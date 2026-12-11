@@ -4,7 +4,19 @@
     "pr": "",
     "sessionUrl": false
   },
+  "permissions": {
+    "defaultMode": "auto"
+  },
   "model": "opus[1m]",
+  "skillOverrides": {
+    "peon-ping-log": "user-invocable-only",
+    "peon-ping-config": "user-invocable-only",
+    "bbq-mcp:bbq": "user-invocable-only",
+    "bbq-mcp:bbq-offload": "user-invocable-only",
+    "bbq-mcp:barbecue": "user-invocable-only",
+    "bbq-mcp:churrasco": "user-invocable-only",
+    "eli5:eli5": "user-invocable-only"
+  },
   "hooks": {
     "Notification": [
       {
@@ -12,7 +24,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/peon.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/peon.sh",
             "timeout": 10,
             "async": true
           }
@@ -22,7 +34,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\"",
+            "command": "$HOME/.local/bin/nb-hook",
             "timeout": 10
           }
         ]
@@ -34,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/peon.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/peon.sh",
             "timeout": 10,
             "async": true
           }
@@ -44,7 +56,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\"",
+            "command": "$HOME/.local/bin/nb-hook",
             "timeout": 120
           }
         ]
@@ -55,7 +67,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\"",
+            "command": "$HOME/.local/bin/nb-hook",
             "timeout": 10
           }
         ]
@@ -67,7 +79,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/peon.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/peon.sh",
             "timeout": 10,
             "async": true
           }
@@ -77,7 +89,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\"",
+            "command": "$HOME/.local/bin/nb-hook",
             "timeout": 10
           }
         ]
@@ -89,7 +101,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/peon.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/peon.sh",
             "timeout": 10,
             "async": true
           }
@@ -102,7 +114,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.local/bin/cpuq --hook-bash",
+            "command": "[ ! -e ~/.local/bin/cpuq ] || ~/.local/bin/cpuq --hook-bash",
             "timeout": 10
           }
         ]
@@ -112,7 +124,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/peon.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/peon.sh",
             "timeout": 10,
             "async": true
           }
@@ -122,7 +134,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\"",
+            "command": "$HOME/.local/bin/nb-hook",
             "timeout": 10
           }
         ]
@@ -132,7 +144,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\" --ask",
+            "command": "$HOME/.local/bin/nb-hook --ask",
             "timeout": 130
           }
         ]
@@ -142,7 +154,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.local/bin/cpuq --hook-agent",
+            "command": "[ ! -e ~/.local/bin/cpuq ] || ~/.local/bin/cpuq --hook-agent",
             "timeout": 120
           }
         ]
@@ -154,7 +166,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/peon.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/peon.sh",
             "timeout": 10,
             "async": true
           }
@@ -164,7 +176,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\"",
+            "command": "$HOME/.local/bin/nb-hook",
             "timeout": 10
           }
         ]
@@ -176,7 +188,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/peon.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/peon.sh",
             "timeout": 10
           }
         ]
@@ -185,7 +197,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\"",
+            "command": "$HOME/.local/bin/nb-hook",
             "timeout": 10
           }
         ]
@@ -206,7 +218,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/peon.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/peon.sh",
             "timeout": 10,
             "async": true
           }
@@ -216,7 +228,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\"",
+            "command": "$HOME/.local/bin/nb-hook",
             "timeout": 10
           }
         ]
@@ -227,7 +239,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\"",
+            "command": "$HOME/.local/bin/nb-hook",
             "timeout": 10
           }
         ]
@@ -239,7 +251,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/peon.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/peon.sh",
             "timeout": 10,
             "async": true
           }
@@ -249,7 +261,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\"",
+            "command": "$HOME/.local/bin/nb-hook",
             "timeout": 10
           }
         ]
@@ -261,7 +273,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/peon.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/peon.sh",
             "timeout": 10,
             "async": true
           }
@@ -271,7 +283,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\"",
+            "command": "$HOME/.local/bin/nb-hook",
             "timeout": 10
           }
         ]
@@ -283,7 +295,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/peon.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/peon.sh",
             "timeout": 10,
             "async": true
           }
@@ -294,12 +306,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/scripts/hook-handle-use.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/scripts/hook-handle-use.sh",
             "timeout": 5
           },
           {
             "type": "command",
-            "command": "/Users/loancleris/.claude/hooks/peon-ping/scripts/hook-handle-rename.sh",
+            "command": "$HOME/.claude/hooks/peon-ping/scripts/hook-handle-rename.sh",
             "timeout": 5
           }
         ]
@@ -308,7 +320,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"/Users/loancleris/Library/Application Support/NotchBuddy/nb-hook\"",
+            "command": "$HOME/.local/bin/nb-hook",
             "timeout": 10
           }
         ]
@@ -332,7 +344,9 @@
     "pstack@cursor-plugins": true,
     "sentry@anthropic-plugin-directory": false,
     "expo@claude-plugins-official": true,
-    "neon-postgres@neon": false
+    "neon-postgres@neon": false,
+    "cursor-team-kit@cursor-local": true,
+    "vercel@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "bbq": {
@@ -370,22 +384,16 @@
         "source": "github",
         "repo": "neondatabase/agent-skills"
       }
+    },
+    "cursor-local": {
+      "source": {
+        "source": "directory",
+        "path": "/Users/loancleris/.claude/plugin-marketplaces/cursor-local"
+      }
     }
   },
   "effortLevel": "high",
   "tui": "fullscreen",
   "theme": "dark",
-  "agentPushNotifEnabled": true,
-  "skillOverrides": {
-    "peon-ping-log": "user-invocable-only",
-    "peon-ping-config": "user-invocable-only",
-    "bbq-mcp:bbq": "user-invocable-only",
-    "bbq-mcp:bbq-offload": "user-invocable-only",
-    "bbq-mcp:barbecue": "user-invocable-only",
-    "bbq-mcp:churrasco": "user-invocable-only",
-    "eli5:eli5": "user-invocable-only"
-  },
-  "permissions": {
-    "defaultMode": "auto"
-  }
+  "agentPushNotifEnabled": true
 }

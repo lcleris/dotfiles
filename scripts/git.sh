@@ -45,7 +45,7 @@ setup_ssh_key() {
     success "Key generated → ${SSH_KEY}"
   fi
 
-  # Add to ssh-agent with macOS Keychain
+  # Add to ssh-agent (with the Keychain on macOS)
   eval "$(ssh-agent -s)" &>/dev/null
   ssh-add --apple-use-keychain "${SSH_KEY}" 2>/dev/null || \
     ssh-add "${SSH_KEY}"
@@ -58,8 +58,9 @@ setup_ssh_config() {
 
   local block="Host github.com
   AddKeysToAgent yes
-  UseKeychain yes
   IdentityFile ${SSH_KEY}"
+  # UseKeychain is an Apple-only ssh option; OpenSSH elsewhere rejects the config.
+  [[ "$(uname -s)" == Darwin ]] && block+=$'\n  UseKeychain yes'
 
   if grep -q "Host github.com" "${SSH_CONFIG}" 2>/dev/null; then
     warn "github.com block already in ${SSH_CONFIG} (skipping)"
