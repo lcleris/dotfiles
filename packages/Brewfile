@@ -115,6 +115,8 @@ if OS.mac?
   cask "font-jetbrains-mono-nerd-font"
   # Set of tools to manage resources and applications hosted on Google Cloud
   cask "gcloud-cli"
+  # Game development engine
+  cask "godot"
   # Free cross-platform office suite, fresh version
   cask "libreoffice"
   # Replacement for Docker Desktop
