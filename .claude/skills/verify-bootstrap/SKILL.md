@@ -103,17 +103,17 @@ Reprove that it can still fail. Break the code in each of these ways, one at a t
 The verification describes these files and functions:
 
 - `scripts/bootstrap.sh`, in `step_link`, `step_cliproxyapi`, `restow`, `move_aside` and `main`'s step dispatch
-- `scripts/cliproxy-secrets.sh`, the smudge path with no Keychain entry
+- `scripts/cliproxy-secrets.sh`, the smudge path with no secret stored (it reads through `.local/bin/secret`)
 - `.gitattributes`, the filter assignments
 - the folder layout of `.config/` and `.claude/`, through `home_target()`
 
-**Sync commit:** `25585d996009e9420160d5312827c0929e37d281`
+**Sync commit:** `2de14cc73ae26323d549d97c0460cbb6fdda6cbf`
 
 To see whether the verification needs another look:
 
 ```bash
-git diff --stat 25585d99..HEAD -- scripts/bootstrap.sh scripts/cliproxy-secrets.sh .gitattributes
-git diff --stat 25585d99..HEAD --diff-filter=AD -- .config .claude
+git diff --stat 2de14cc7..HEAD -- scripts/bootstrap.sh scripts/cliproxy-secrets.sh .gitattributes
+git diff --stat 2de14cc7..HEAD --diff-filter=AD -- .config .claude
 ```
 
 If that commit is no longer in the history (after a squash merge), diff from the commit that last changed this file instead: `git log -1 --format=%H -- .claude/skills/verify-bootstrap/SKILL.md`.
