@@ -108,13 +108,13 @@ The verification describes these files and functions:
 - `.gitattributes`, the filter assignments
 - the folder layout of `.config/` and `.claude/`
 
-**Sync commit:** `2de14cc73ae26323d549d97c0460cbb6fdda6cbf`
+**Sync commit:** `b2acab5b35b1a0646f4c99e35b0de858a43d5e90`
 
 To see whether the verification needs another look:
 
 ```bash
-git diff --stat 2de14cc7..HEAD -- bootstrap.sh install links.tsv scripts/cliproxy-secrets.sh .gitattributes
-git diff --stat 2de14cc7..HEAD --diff-filter=AD -- .config .claude
+git diff --stat b2acab5b..HEAD -- bootstrap.sh install links.tsv scripts/cliproxy-secrets.sh .gitattributes
+git diff --stat b2acab5b..HEAD --diff-filter=AD -- .config .claude
 ```
 
 If that commit is no longer in the history (after a squash merge), diff from the commit that last changed this file instead: `git log -1 --format=%H -- .claude/skills/verify-bootstrap/SKILL.md`.
