@@ -48,7 +48,7 @@ Not covered:
 
 ```bash
 cd ~/dotfiles
-cpuq python3 test/verify-bootstrap.py   # or: mise run verify. Drop cpuq if it is not on PATH.
+cpuq python3 test/verify-bootstrap.py   # Drop cpuq if it is not on PATH.
 ```
 
 It needs macOS (it copies with `cp -c`), python3, stow, git and jq. It takes about 10 s on 10 cores, and `-j N` sets the number of parallel cases. The exit code is 0 only when nothing fails.

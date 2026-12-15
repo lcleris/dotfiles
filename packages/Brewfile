@@ -7,6 +7,8 @@ brew "shellcheck"
 brew "actionlint"
 # Simple, modern, secure file encryption
 brew "age"
+# Go programming language
+brew "go"
 # Lightweight and flexible command-line JSON processor (git filter claude-settings; macOS ships it, Linux does not)
 brew "jq"
 # Clone of cat(1) with syntax highlighting and Git integration
@@ -59,8 +61,8 @@ brew "kotlin"
 brew "lazydocker"
 # Simple terminal UI for git commands
 brew "lazygit"
-# Polyglot runtime manager (asdf rust clone)
-brew "mise"
+# JavaScript runtime (bun comes from its own curl installer, see step_tools)
+brew "node"
 # Simple tool to make locally trusted development certificates
 brew "mkcert"
 # Ambitious Vim-fork focused on extensibility and agility
@@ -123,5 +125,7 @@ if OS.mac?
   cask "orbstack"
   # Native desktop client for WhatsApp
   cask "whatsapp"
+  # Azul Zulu JDK (latest)
+  cask "zulu"
   cask "ghostty"
 end

@@ -247,11 +247,17 @@ step_cliproxyapi() {
 }
 
 # ─── Language tools ───────────────────────────────────────────────────────────
-# Runs after `link`, so ~/.config/mise/config.toml is in place.
+# node, go and java come from the Brewfile. bun uses its own installer: brew lags
+# behind its releases, and `bun upgrade` keeps it current. SHELL=sh stops the
+# installer from appending to the stowed config.fish (it already adds ~/.bun/bin).
 step_tools() {
-  step "Language tools (mise)"
-  (cd "$HOME" && mise install --yes)
-  success "mise tools installed"
+  step "Language tools (bun)"
+  if command_exists bun || [[ -x "$HOME/.bun/bin/bun" ]]; then
+    success "bun already installed"
+  else
+    curl -fsSL https://bun.sh/install | SHELL=/bin/sh bash
+    success "bun installed"
+  fi
 }
 
 finish() {
