@@ -24,6 +24,7 @@ local search_exclude = {
   "package-lock.json",
   "yarn.lock",
   "pnpm-lock.yaml",
+  "bun.lock",
   "bun.lockb",
 }
 
@@ -35,10 +36,7 @@ return {
   opts = {
     bigfile = { enabled = true },
     dashboard = { enabled = false },
-    explorer = {
-      enabled = true,
-      sources = { files = { hidden = true, ignored = true }, hidden = true, ignored = true },
-    },
+    explorer = { enabled = true },
     image = {},
     indent = { enabled = true },
     input = { enabled = true },
@@ -48,6 +46,7 @@ return {
     },
     picker = {
       sources = {
+        explorer = { hidden = true, ignored = true },
         files = {
           hidden = true,
           ignored = false,
@@ -69,7 +68,6 @@ return {
           exclude = search_exclude,
         },
       },
-      enable = true,
       hidden = true,
       ignored = false,
     },
