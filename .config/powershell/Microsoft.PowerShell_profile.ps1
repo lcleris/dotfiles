@@ -8,7 +8,6 @@ $env:STARSHIP_CONFIG = "$HOME/.config/starship/starship.toml"
 $env:GIT_OPTIONAL_LOCKS = '0'
 
 # ─── outils (même ordre que 20-tools.fish ; starship en dernier) ─────────────
-if (Get-Command mise -ErrorAction SilentlyContinue) { (& mise activate pwsh) | Out-String | Invoke-Expression }
 if (Get-Command zoxide -ErrorAction SilentlyContinue) { Invoke-Expression (& { (zoxide init powershell --cmd cd | Out-String) }) }
 if (Get-Command starship -ErrorAction SilentlyContinue) { Invoke-Expression (& starship init powershell) }
 

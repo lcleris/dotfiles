@@ -63,9 +63,9 @@ function Step-Link {
 }
 
 function Step-Tools {
-  Step 'Language tools (mise)'
-  Push-Location $HOME
-  try { mise install --yes; if ($LASTEXITCODE) { throw 'mise install failed' } }
-  finally { Pop-Location }
-  Log 'mise tools installed'
+  # node, go and java come from winget.json. bun uses its own installer (bun upgrade keeps it current).
+  Step 'Language tools (bun)'
+  if (Get-Command bun -ErrorAction SilentlyContinue) { Log 'bun already installed'; return }
+  powershell -c "irm bun.sh/install.ps1 | iex"
+  Log 'bun installed'
 }

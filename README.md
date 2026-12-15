@@ -8,7 +8,6 @@ Personal setup for macOS (main), Linux and Windows, managed with a Brewfile, GNU
 | --------------------------------------------------- | --------------------------------------------------- |
 | [Homebrew Bundle](https://docs.brew.sh/Brew-Bundle-and-Brewfile) | Packages and apps (`packages/Brewfile`) |
 | [GNU Stow](https://www.gnu.org/software/stow/)      | Dotfiles symlink manager                            |
-| [MISE](https://mise.jdx.dev/)                       | Universal version manager (Node, Rust, Ruby, Java…) |
 | [fish](https://fishshell.com/)                      | Primary shell                                       |
 | [Starship](https://starship.rs/)                    | Prompt                                              |
 | [Ghostty](https://ghostty.org/)                     | Terminal emulator                                   |
@@ -27,7 +26,7 @@ macOS, Linux and WSL — one command:
 curl -fsSL https://raw.githubusercontent.com/lcleris/dotfiles/main/bootstrap.sh | bash
 ```
 
-The script runs in order: preflight → Homebrew → clone repo → **collect secrets** → `brew bundle` → login shell → stow symlinks → CLIProxyAPI → `mise install`.
+The script runs in order: preflight → Homebrew → clone repo → **collect secrets** → `brew bundle` → login shell → stow symlinks → CLIProxyAPI → bun (curl installer).
 
 Windows (PowerShell, Developer Mode on so symlinks work without admin):
 
@@ -35,7 +34,7 @@ Windows (PowerShell, Developer Mode on so symlinks work without admin):
 irm https://raw.githubusercontent.com/lcleris/dotfiles/main/bootstrap.ps1 | iex
 ```
 
-It installs `packages/winget.json`, links the `windows` rows of `links.tsv` (nvim, Zed, starship, mise, PowerShell, Claude, Codex), then runs `mise install`. fish, Ghostty and CLIProxyAPI stay on the Unix side: on Windows, use WSL for them.
+It installs `packages/winget.json`, links the `windows` rows of `links.tsv` (nvim, Zed, starship, PowerShell, Claude, Codex), then installs bun. fish, Ghostty and CLIProxyAPI stay on the Unix side: on Windows, use WSL for them.
 
 ### Repo layout
 
@@ -46,7 +45,7 @@ install/
   steps.sh               the Unix steps, identical on macOS and Linux (no OS tests)
   os/macos.sh            what differs on macOS: preflight, login shell, shell rc
   os/linux.sh            the same contract for Linux (apt, dnf or pacman)
-  os/windows.ps1         the Windows steps after clone: winget, links, mise
+  os/windows.ps1         the Windows steps after clone: winget, links, bun
 packages/
   Brewfile               macOS + Linux (casks and Apple tools in `if OS.mac?`)
   linux-prereqs.txt      Homebrew's prerequisites, one line per Linux package manager
@@ -79,15 +78,14 @@ curl -fsSL https://raw.githubusercontent.com/lcleris/dotfiles/main/bootstrap.sh 
 
 Steps: `preflight` · `secrets` · `homebrew` · `clone` · `packages` · `shells` · `link` · `cliproxyapi` · `tools`
 
-### MISE tasks (repo already cloned)
+### Common commands (repo already cloned)
 
 ```bash
-mise run install   # full bootstrap
-mise run stow      # re-apply the stow symlinks and the CLIProxyAPI config
-mise run brew      # install what packages/Brewfile lists and is missing
-mise run check     # list packages/Brewfile entries that are not installed
-mise run verify    # prove the install steps are safe on an already-used Mac
-mise tasks         # list all available tasks
+bash bootstrap.sh                          # full bootstrap
+bash bootstrap.sh link cliproxyapi         # re-apply the stow symlinks and the CLIProxyAPI config
+bash bootstrap.sh packages                 # install what packages/Brewfile lists and is missing
+brew bundle check --verbose --no-upgrade --file=packages/Brewfile   # list Brewfile entries not installed
+python3 test/verify-bootstrap.py           # prove the install steps are safe on an already-used Mac
 ```
 
 ### Verify the install
@@ -146,7 +144,7 @@ REQUIRED_SECRETS=(
 for __secret in SOPS_AGE_KEY MY_NEW_SECRET
 ```
 
-> **Never commit secrets.** `.gitignore` also blocks `.mise.local.toml` which can hold local env overrides that don't belong in the Keychain.
+> **Never commit secrets.**
 
 ---
 
@@ -159,7 +157,6 @@ Stow maps `dotfiles/.config/` directly to `~/.config/`:
 ```
 dotfiles/.config/fish/     →  ~/.config/fish
 dotfiles/.config/nvim/     →  ~/.config/nvim
-dotfiles/.config/mise/     →  ~/.config/mise
 dotfiles/.config/starship/ →  ~/.config/starship
 dotfiles/.config/rex/      →  ~/.config/rex
 ```
@@ -176,7 +173,7 @@ Only the tracked files/dirs get symlinked — untracked runtime state next to th
 `bootstrap.sh` runs stow during a full install. To re-apply it:
 
 ```bash
-mise run stow   # = bash bootstrap.sh link cliproxyapi
+bash bootstrap.sh link cliproxyapi
 ```
 
 ---
@@ -192,26 +189,9 @@ brew bundle cleanup --file=packages/Brewfile                   # list what is in
 
 ---
 
-## 🔧 MISE — Universal Version Manager
+## 🔧 Language runtimes
 
-Replaces Volta, nvm, rbenv, sdkman and rustup. Config lives in `.config/mise/config.toml` (symlinked by Stow):
-
-```toml
-[tools]
-bun = "latest"
-node = "latest"
-go = "latest"
-java = "zulu-17.68.17.0"
-```
-
-Projects pin their own versions in a `mise.toml` (for example `bun = "1.4.4"`), which wins over these globals.
-
-```bash
-mise install          # install all tools
-mise ls               # list installed versions
-mise upgrade          # upgrade all tools to latest
-mise use node@26      # switch a specific version
-```
+No version manager. node, go and java (`zulu`, latest) come from the Brewfile, rust from rustup. bun uses its own curl installer because brew lags behind its releases; `bun upgrade` keeps it current.
 
 ---
 
@@ -231,7 +211,7 @@ fish reads `~/.config/fish` directly — no entry-point stubs in `~/Library/Appl
 ├── conf.d/                # auto-sourced, lexical order, before config.fish
 │   ├── 00-env.fish        # ← env.nu    (fish_add_path, set -gx, Android SDK)
 │   ├── 10-secrets.fish    # ← secrets.nu (same Keychain entries)
-│   ├── 20-tools.fish      # mise, zoxide, carapace, fzf, starship
+│   ├── 20-tools.fish      # zoxide, carapace, fzf, starship
 │   ├── 30-abbr.fish       # ← the aliases (git ones become abbreviations)
 │   └── 40-claude-accounts.fish # claude-<name> per ~/.claude-<name>, shares ~/.claude via symlinks
 └── functions/             # lazily autoloaded, one function per file

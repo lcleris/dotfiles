@@ -22,7 +22,6 @@ unix     .local/bin             ~/.local/bin
 windows  .config/nvim           %LOCALAPPDATA%/nvim
 windows  .config/zed            %APPDATA%/Zed
 windows  .config/starship       ~/.config/starship
-windows  .config/mise           ~/.config/mise
 windows  .config/powershell     %DOCUMENTS%/PowerShell
 windows  .config/powershell     %DOCUMENTS%/WindowsPowerShell
 windows  .claude                ~/.claude

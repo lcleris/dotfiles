@@ -15,7 +15,13 @@
           "PackageIdentifier": "jqlang.jq"
         },
         {
-          "PackageIdentifier": "jdx.mise"
+          "PackageIdentifier": "OpenJS.NodeJS"
+        },
+        {
+          "PackageIdentifier": "GoLang.Go"
+        },
+        {
+          "PackageIdentifier": "Azul.Zulu.27.JDK"
         },
         {
           "PackageIdentifier": "Neovim.Neovim"
