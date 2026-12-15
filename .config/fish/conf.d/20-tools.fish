@@ -20,6 +20,13 @@ if status is-interactive; and type -q fzf
     fzf --fish | source
 end
 
+# ─── oxlint : backend type-aware tsrs (Rust) au lieu de tsgolint ─────────────
+# `bun add -g tsrs`. Sans la variable, un `oxlint-tsgolint` local au projet
+# passe devant le tsrs global du PATH.
+if test -x ~/.bun/bin/tsrs-lint
+    set -gx OXLINT_TSGOLINT_PATH ~/.bun/bin/tsrs-lint
+end
+
 # ─── starship (prompt) — doit rester en dernier ──────────────────────────────
 if status is-interactive; and type -q starship
     starship init fish | source
