@@ -23,6 +23,9 @@ disabled = true
 disabled = false
 symbol = "󱃾 "
 format = '[$symbol$context( \($namespace\))]($style) '
+# empty detect_* lists mean "show everywhere"; only show in k8s projects
+detect_files = ["kustomization.yaml", "Chart.yaml", "helmfile.yaml", "skaffold.yaml", "Tiltfile"]
+detect_folders = ["k8s", "kubernetes", "helm", "charts", "manifests"]
 
 # gke_<project>_<region>_<cluster> -> <cluster>
 [[kubernetes.contexts]]
