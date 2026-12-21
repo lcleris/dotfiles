@@ -30,3 +30,6 @@
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Zed runtime lock (rewritten while Zed runs)
+.config/zed/prompts/prompts-library-db.0.mdb/lock.mdb
