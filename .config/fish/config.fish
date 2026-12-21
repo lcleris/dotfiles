@@ -52,3 +52,6 @@ type -q brew; and brew shellenv fish | source
 
 # bun global bin (vercel, neonctl)
 fish_add_path "$HOME/.bun/bin"
+
+# ~/.local/bin (Antigravity CLI)
+fish_add_path "$HOME/.local/bin"

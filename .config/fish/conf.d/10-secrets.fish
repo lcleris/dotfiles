@@ -27,3 +27,9 @@ for __secret in SOPS_AGE_KEY
     end
 end
 set -e __secret __value
+
+# VERTUOZA_NPM_TOKEN — @vertuoza/* packages on GitHub Packages (needs gh read:packages)
+if type -q gh
+    set -l __npm_token (gh auth token 2>/dev/null)
+    test -n "$__npm_token"; and set -gx VERTUOZA_NPM_TOKEN $__npm_token
+end
